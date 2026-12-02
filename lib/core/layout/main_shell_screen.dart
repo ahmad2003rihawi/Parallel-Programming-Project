@@ -6,6 +6,7 @@ import '../styles/app_colors.dart';
 import '../widgets/custom_floating_nav_bar.dart';
 import '../widgets/custom_floating_nav_bar_enum.dart';
 
+
 @RoutePage()
 class MainShellScreen extends StatelessWidget {
   const MainShellScreen({super.key});
