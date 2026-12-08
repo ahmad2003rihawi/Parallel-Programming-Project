@@ -2,32 +2,46 @@ import 'package:flutter/material.dart';
 import '../../../../core/styles/app_colors.dart';
 import '../../../../core/styles/app_text_styles.dart';
 import '../../../../core/widgets/box_widget.dart';
-import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_item_entity.dart';
 
 class BookingCard extends StatelessWidget {
-  final BookingEntity booking;
+  final BookingItemEntity booking;
   final VoidCallback? onCancel;
 
-  const BookingCard({
-    super.key,
-    required this.booking,
-    this.onCancel,
-  });
+  const BookingCard({super.key, required this.booking, this.onCancel});
 
   (String, Color) get _statusBadge {
-    switch (booking.status) {
-      case BookingStatus.confirmed:
+    switch (booking.status.toLowerCase()) {
+      case 'confirmed':
+      case 'upcoming':
         return ('مؤكد', AppColors.success);
-      case BookingStatus.pending:
+      case 'pending':
         return ('قيد المراجعة', AppColors.thirdColor);
-      case BookingStatus.completed:
+      case 'cancelled':
+      case 'canceled':
+        return ('ملغي', AppColors.red);
+      case 'completed':
+      case 'past':
+      default:
         return ('مكتمل', AppColors.secondary);
     }
+  }
+
+  bool get _isUpcoming {
+    final normalized = booking.status.toLowerCase();
+    return normalized != 'past' &&
+        normalized != 'completed' &&
+        normalized != 'cancelled' &&
+        normalized != 'canceled';
   }
 
   @override
   Widget build(BuildContext context) {
     final (statusLabel, statusColor) = _statusBadge;
+    final formattedPrice = booking.price != null
+        ? '${booking.price!.toStringAsFixed(0)} ${booking.currency ?? ''}'
+              .trim()
+        : '';
 
     return BoxWidget(
       verticalPadding: 14,
@@ -46,7 +60,10 @@ class BookingCard extends StatelessWidget {
                 child: Text(booking.title, style: AppTextStyles.font16Bold),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: statusColor.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(20),
@@ -58,11 +75,15 @@ class BookingCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            booking.details,
-            style: AppTextStyles.font14Regular.copyWith(color: AppColors.grey),
-          ),
+          if (booking.subtitle.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              booking.subtitle,
+              style: AppTextStyles.font14Regular.copyWith(
+                color: AppColors.grey,
+              ),
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -75,18 +96,22 @@ class BookingCard extends StatelessWidget {
                     color: AppColors.secondary,
                   ),
                   const SizedBox(width: 6),
-                  Text(booking.dateLabel, style: AppTextStyles.font12Medium),
+                  Text(
+                    booking.dateText ?? '',
+                    style: AppTextStyles.font12Medium,
+                  ),
                 ],
               ),
-              Text(
-                '${booking.price.toStringAsFixed(0)} ${booking.currency}',
-                style: AppTextStyles.font14Bold.copyWith(
-                  color: AppColors.secondary,
+              if (formattedPrice.isNotEmpty)
+                Text(
+                  formattedPrice,
+                  style: AppTextStyles.font14Bold.copyWith(
+                    color: AppColors.secondary,
+                  ),
                 ),
-              ),
             ],
           ),
-          if (booking.isUpcoming && onCancel != null) ...[
+          if (_isUpcoming && onCancel != null) ...[
             const SizedBox(height: 10),
             Align(
               alignment: AlignmentDirectional.centerEnd,
@@ -94,7 +119,9 @@ class BookingCard extends StatelessWidget {
                 onPressed: onCancel,
                 child: Text(
                   'إلغاء الحجز',
-                  style: AppTextStyles.font12Bold.copyWith(color: AppColors.red),
+                  style: AppTextStyles.font12Bold.copyWith(
+                    color: AppColors.red,
+                  ),
                 ),
               ),
             ),

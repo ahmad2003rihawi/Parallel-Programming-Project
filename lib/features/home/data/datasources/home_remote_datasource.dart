@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:injectable/injectable.dart';
 import '../models/home_item_model.dart';
 
 class ServerException implements Exception {
@@ -20,6 +21,7 @@ abstract class HomeRemoteDataSource {
   Future<List<HomeItemModel>> searchTravelOptions({required String city});
 }
 
+@LazySingleton(as: HomeRemoteDataSource)
 class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   final Dio dio;
 
@@ -49,7 +51,7 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
 
       return rawList
           .whereType<Map<String, dynamic>>()
-          .map(HomeItemModel.fromJson)
+          .map<HomeItemModel>(HomeItemModel.fromJson)
           .toList();
     } on DioException catch (e) {
       if (e.type == DioExceptionType.connectionTimeout ||

@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:booking_system_ui/core/di/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -11,23 +12,44 @@ import '../bloc/favorites_state.dart';
 import '../widgets/favorite_item_card.dart';
 
 @RoutePage()
-class MyFavoritesScreen extends StatefulWidget {
+class MyFavoritesScreen extends StatelessWidget {
   const MyFavoritesScreen({super.key});
 
   @override
-  State<MyFavoritesScreen> createState() => _MyFavoritesScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<FavoritesCubit>()..loadFavorites(),
+      child: const _MyFavoritesView(),
+    );
+  }
 }
 
-class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
+class _MyFavoritesView extends StatefulWidget {
+  const _MyFavoritesView();
+
   @override
-  void initState() {
-    super.initState();
-    context.read<FavoritesCubit>().loadFavorites();
+  State<_MyFavoritesView> createState() => _MyFavoritesViewState();
+}
+
+class _MyFavoritesViewState extends State<_MyFavoritesView> {
+  Future<void> _clearAll(BuildContext context, FavoritesState state) async {
+    final cubit = context.read<FavoritesCubit>();
+    final ids = state.items.map((item) => item.id).toList();
+    for (final id in ids) {
+      await cubit.toggleFavorite(id);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<FavoritesCubit, FavoritesState>(
+    return BlocConsumer<FavoritesCubit, FavoritesState>(
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+        }
+      },
       builder: (context, state) {
         return Scaffold(
           backgroundColor: AppColors.primary,
@@ -40,7 +62,9 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
               if (state.items.isNotEmpty)
                 IconButton(
                   tooltip: 'مسح الكل',
-                  onPressed: () => context.read<FavoritesCubit>().clearAll(),
+                  onPressed: state.togglingItemId != null
+                      ? null
+                      : () => _clearAll(context, state),
                   icon: const Icon(
                     Icons.delete_outline,
                     color: AppColors.textColor,
@@ -79,11 +103,16 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
                     color: AppColors.thirdColor,
                   ),
                   const SizedBox(height: 12),
-                  Text('لا توجد عناصر في المفضلة', style: AppTextStyles.font18Bold),
+                  Text(
+                    'لا توجد عناصر في المفضلة',
+                    style: AppTextStyles.font18Bold,
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     'احفظ الخيارات التي تعجبك للوصول إليها بسرعة لاحقاً.',
-                    style: AppTextStyles.font14Regular.copyWith(color: AppColors.grey),
+                    style: AppTextStyles.font14Regular.copyWith(
+                      color: AppColors.grey,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 18),
@@ -96,7 +125,8 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
                     borderRadius: 14,
                     buttonHeight: 46,
                     buttonWidth: double.infinity,
-                    onPressed: () => AutoTabsRouter.of(context).setActiveIndex(0),
+                    onPressed: () =>
+                        AutoTabsRouter.of(context).setActiveIndex(0),
                   ),
                 ],
               ),
@@ -110,10 +140,14 @@ class _MyFavoritesScreenState extends State<MyFavoritesScreen> {
           separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final item = state.items[index];
+            final isToggling = state.togglingItemId == item.id;
             return FavoriteItemCard(
               item: item,
-              onRemove: () =>
-                  context.read<FavoritesCubit>().removeFavorite(item.id),
+              onRemove: () {
+                if (!isToggling) {
+                  context.read<FavoritesCubit>().toggleFavorite(item.id);
+                }
+              },
             );
           },
         );

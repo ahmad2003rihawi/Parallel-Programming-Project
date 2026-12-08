@@ -53,12 +53,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () => context.read<HomeCubit>().searchByCity(
-                    _cityController.text,
-                  ),
-                  child: const Text('بحث'),
-                ),
+                // ElevatedButton(
+                //   onPressed: () => context.read<HomeCubit>().searchByCity(
+                //     _cityController.text,
+                //   ),
+                //   child: const Text('بحث'),
+                // ),
               ],
             ),
           ),

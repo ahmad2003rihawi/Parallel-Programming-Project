@@ -1,28 +1,45 @@
-import 'package:booking_system_ui/core/errors/failure.dart';
 import 'package:dartz/dartz.dart';
-import '../../domain/entities/booking_entity.dart';
+import 'package:injectable/injectable.dart';
+import 'package:booking_system_ui/core/errors/failure.dart';
+import '../../domain/entities/booking_item_entity.dart';
 import '../../domain/repositories/bookings_repository.dart';
-import '../datasources/bookings_local_datasource.dart';
+import '../datasources/bookings_remote_datasource.dart';
 
+@LazySingleton(as: BookingsRepository)
 class BookingsRepositoryImpl implements BookingsRepository {
-  final BookingsLocalDataSource localDataSource;
-  const BookingsRepositoryImpl(this.localDataSource);
+  final BookingsRemoteDataSource remoteDataSource;
+
+  const BookingsRepositoryImpl(this.remoteDataSource);
 
   @override
-  Future<Either<Failure, List<BookingEntity>>> getBookings() async {
+  Future<Either<Failure, List<BookingItemEntity>>> getBookings({
+    String? status,
+  }) async {
     try {
-      return Right(await localDataSource.getBookings());
+      final result = await remoteDataSource.getBookings(status: status);
+      return Right(result);
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
     } catch (e) {
-      return Left(CacheFailure(message: 'تعذر تحميل الحجوزات: $e'));
+      return Left(ServerFailure(message: 'خطأ غير متوقع: $e'));
     }
   }
 
   @override
-  Future<Either<Failure, List<BookingEntity>>> cancelBooking(String id) async {
+  Future<Either<Failure, void>> cancelBooking({
+    required String bookingId,
+  }) async {
     try {
-      return Right(await localDataSource.cancelBooking(id));
+      await remoteDataSource.cancelBooking(bookingId: bookingId);
+      return const Right(null);
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(message: e.message, statusCode: e.statusCode));
     } catch (e) {
-      return Left(CacheFailure(message: 'تعذر إلغاء الحجز: $e'));
+      return Left(ServerFailure(message: 'خطأ غير متوقع: $e'));
     }
   }
 }

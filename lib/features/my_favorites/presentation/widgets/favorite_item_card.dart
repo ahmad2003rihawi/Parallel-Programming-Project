@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/styles/app_colors.dart';
 import '../../../../core/styles/app_text_styles.dart';
 import '../../../../core/widgets/box_widget.dart';
-import '../../../home/domain/entities/home_item_entity.dart';
+import '../../domain/entities/favorite_item_entity.dart';
 
 class FavoriteItemCard extends StatelessWidget {
-  final HomeItemEntity item;
+  final FavoriteItemEntity item;
   final VoidCallback onRemove;
 
   const FavoriteItemCard({

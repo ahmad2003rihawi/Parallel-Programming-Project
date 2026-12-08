@@ -1,26 +1,50 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:booking_system_ui/core/di/injection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/styles/app_colors.dart';
 import '../../../../core/styles/app_text_styles.dart';
+import '../../domain/entities/booking_item_entity.dart';
 import '../bloc/bookings_cubit.dart';
 import '../bloc/bookings_state.dart';
 import '../widgets/booking_card.dart';
 
+enum BookingTabFilter { upcoming, past }
+
 @RoutePage()
-class MyBookingsScreen extends StatefulWidget {
+class MyBookingsScreen extends StatelessWidget {
   const MyBookingsScreen({super.key});
 
   @override
-  State<MyBookingsScreen> createState() => _MyBookingsScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => getIt<BookingsCubit>()..fetchBookings(),
+      child: const _MyBookingsView(),
+    );
+  }
 }
 
-class _MyBookingsScreenState extends State<MyBookingsScreen> {
+class _MyBookingsView extends StatefulWidget {
+  const _MyBookingsView();
+
   @override
-  void initState() {
-    super.initState();
-    context.read<BookingsCubit>().loadBookings();
+  State<_MyBookingsView> createState() => _MyBookingsViewState();
+}
+
+class _MyBookingsViewState extends State<_MyBookingsView> {
+  BookingTabFilter _selectedTab = BookingTabFilter.upcoming;
+
+  List<BookingItemEntity> _filterBookings(List<BookingItemEntity> items) {
+    return items.where((item) {
+      final normalized = item.status.toLowerCase();
+      final isPast =
+          normalized == 'past' ||
+          normalized == 'completed' ||
+          normalized == 'cancelled' ||
+          normalized == 'canceled';
+      return _selectedTab == BookingTabFilter.past ? isPast : !isPast;
+    }).toList();
   }
 
   @override
@@ -42,7 +66,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           }
         },
         builder: (context, state) {
-          final visibleBookings = state.filteredBookings;
+          final visibleBookings = _filterBookings(state.items);
+          final isInitialLoading =
+              state.status == BookingsStatus.loading && state.items.isEmpty;
 
           return Column(
             children: [
@@ -59,20 +85,19 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       Expanded(
                         child: _buildSegmentButton(
                           label: 'القادمة',
-                          selected:
-                              state.selectedTab == BookingTabFilter.upcoming,
-                          onTap: () => context.read<BookingsCubit>().changeTab(
-                            BookingTabFilter.upcoming,
-                          ),
+                          selected: _selectedTab == BookingTabFilter.upcoming,
+                          onTap: () => setState(() {
+                            _selectedTab = BookingTabFilter.upcoming;
+                          }),
                         ),
                       ),
                       Expanded(
                         child: _buildSegmentButton(
                           label: 'السابقة',
-                          selected: state.selectedTab == BookingTabFilter.past,
-                          onTap: () => context.read<BookingsCubit>().changeTab(
-                            BookingTabFilter.past,
-                          ),
+                          selected: _selectedTab == BookingTabFilter.past,
+                          onTap: () => setState(() {
+                            _selectedTab = BookingTabFilter.past;
+                          }),
                         ),
                       ),
                     ],
@@ -80,12 +105,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 ),
               ),
               Expanded(
-                child: state.status == BookingsLoadStatus.loading
+                child: isInitialLoading
                     ? const Center(child: CircularProgressIndicator())
                     : visibleBookings.isEmpty
                     ? Center(
                         child: Text(
-                          state.selectedTab == BookingTabFilter.upcoming
+                          _selectedTab == BookingTabFilter.upcoming
                               ? 'لا توجد حجوزات قادمة حالياً'
                               : 'لا توجد حجوزات سابقة',
                           style: AppTextStyles.font16RegularTextcolor,
@@ -97,16 +122,32 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                         separatorBuilder: (_, __) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
                           final booking = visibleBookings[index];
+                          final isCancelling =
+                              state.cancellingBookingId == booking.id;
+
                           return BookingCard(
                             booking: booking,
-                            onCancel: () {
-                              context.read<BookingsCubit>().cancelBooking(
-                                booking.id,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('تم إلغاء الحجز')),
-                              );
-                            },
+                            onCancel: isCancelling
+                                ? null
+                                : () async {
+                                    await context
+                                        .read<BookingsCubit>()
+                                        .cancelBooking(booking.id);
+                                    if (!context.mounted) return;
+                                    final currentError = context
+                                        .read<BookingsCubit>()
+                                        .state
+                                        .errorMessage;
+                                    if (currentError == null) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('تم إلغاء الحجز'),
+                                        ),
+                                      );
+                                    }
+                                  },
                           );
                         },
                       ),

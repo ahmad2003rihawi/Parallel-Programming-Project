@@ -1,40 +1,46 @@
-import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_item_entity.dart';
 
-enum BookingsLoadStatus { initial, loading, loaded, error }
-enum BookingTabFilter { upcoming, past }
+enum BookingsStatus { initial, loading, loaded, empty, error }
 
 class BookingsState {
-  final BookingsLoadStatus status;
-  final BookingTabFilter selectedTab;
-  final List<BookingEntity> allBookings;
+  final BookingsStatus status;
+  final List<BookingItemEntity> items;
+  final String? selectedStatus;
   final String? errorMessage;
+  final bool isRefreshing;
+  final String? cancellingBookingId;
 
   const BookingsState({
-    this.status = BookingsLoadStatus.initial,
-    this.selectedTab = BookingTabFilter.upcoming,
-    this.allBookings = const [],
+    this.status = BookingsStatus.initial,
+    this.items = const [],
+    this.selectedStatus,
     this.errorMessage,
+    this.isRefreshing = false,
+    this.cancellingBookingId,
   });
 
-  List<BookingEntity> get filteredBookings => allBookings
-      .where(
-        (b) => selectedTab == BookingTabFilter.upcoming
-            ? b.isUpcoming
-            : !b.isUpcoming,
-      )
-      .toList();
-
   BookingsState copyWith({
-    BookingsLoadStatus? status,
-    BookingTabFilter? selectedTab,
-    List<BookingEntity>? allBookings,
+    BookingsStatus? status,
+    List<BookingItemEntity>? items,
+    String? selectedStatus,
+    bool clearSelectedStatus = false,
     String? errorMessage,
+    bool clearError = false,
+    bool? isRefreshing,
+    String? cancellingBookingId,
+    bool clearCancellingId = false,
   }) {
     return BookingsState(
       status: status ?? this.status,
-      selectedTab: selectedTab ?? this.selectedTab,
-      allBookings: allBookings ?? this.allBookings,
-      errorMessage: errorMessage,
+      items: items ?? this.items,
+      selectedStatus: clearSelectedStatus
+          ? null
+          : (selectedStatus ?? this.selectedStatus),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isRefreshing: isRefreshing ?? this.isRefreshing,
+      cancellingBookingId: clearCancellingId
+          ? null
+          : (cancellingBookingId ?? this.cancellingBookingId),
     );
   }
 }

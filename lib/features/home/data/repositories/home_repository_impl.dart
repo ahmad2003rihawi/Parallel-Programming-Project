@@ -1,9 +1,11 @@
 import 'package:booking_system_ui/core/errors/failure.dart';
 import 'package:dartz/dartz.dart';
+import 'package:injectable/injectable.dart';
 import '../../domain/entities/home_item_entity.dart';
 import '../../domain/repositories/home_repository_impl.dart';
 import '../datasources/home_remote_datasource.dart';
 
+@LazySingleton(as: HomeRepository)
 class HomeRepositoryImpl implements HomeRepository {
   final HomeRemoteDataSource remoteDataSource;
 

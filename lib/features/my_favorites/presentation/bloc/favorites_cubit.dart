@@ -1,52 +1,78 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../domain/usecases/favorites_usecases.dart';
+import 'package:injectable/injectable.dart';
+import '../../domain/usecases/get_favorites_usecase.dart';
+import '../../domain/usecases/toggle_favorite_usecase.dart';
 import 'favorites_state.dart';
 
+@injectable
 class FavoritesCubit extends Cubit<FavoritesState> {
   final GetFavoritesUseCase getFavoritesUseCase;
-  final RemoveFavoriteUseCase removeFavoriteUseCase;
-  final ClearFavoritesUseCase clearFavoritesUseCase;
+  final ToggleFavoriteUseCase toggleFavoriteUseCase;
 
-  FavoritesCubit({
-    required this.getFavoritesUseCase,
-    required this.removeFavoriteUseCase,
-    required this.clearFavoritesUseCase,
-  }) : super(const FavoritesState());
+  FavoritesCubit(this.getFavoritesUseCase, this.toggleFavoriteUseCase)
+    : super(const FavoritesState());
 
-  Future<void> loadFavorites() async {
-    emit(state.copyWith(status: FavoritesStatus.loading, errorMessage: null));
+  Future<void> loadFavorites({bool isRefresh = false}) async {
+    if (isRefresh) {
+      emit(state.copyWith(isRefreshing: true, clearError: true));
+    } else {
+      emit(state.copyWith(status: FavoritesStatus.loading, clearError: true));
+    }
+
     final result = await getFavoritesUseCase();
+
     result.fold(
-      (failure) => emit(
-        state.copyWith(status: FavoritesStatus.error, errorMessage: failure.message),
-      ),
-      (items) => emit(
-        state.copyWith(
-          status: items.isEmpty ? FavoritesStatus.empty : FavoritesStatus.loaded,
-          items: items,
-        ),
-      ),
+      (failure) {
+        emit(
+          state.copyWith(
+            status: FavoritesStatus.error,
+            errorMessage: failure.message,
+            isRefreshing: false,
+          ),
+        );
+      },
+      (favorites) {
+        emit(
+          state.copyWith(
+            status: favorites.isEmpty
+                ? FavoritesStatus.empty
+                : FavoritesStatus.loaded,
+            items: favorites,
+            isRefreshing: false,
+            clearError: true,
+          ),
+        );
+      },
     );
   }
 
-  Future<void> removeFavorite(String id) async {
-    final result = await removeFavoriteUseCase(id);
-    result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (items) => emit(
-        state.copyWith(
-          status: items.isEmpty ? FavoritesStatus.empty : FavoritesStatus.loaded,
-          items: items,
-        ),
-      ),
-    );
-  }
+  Future<void> toggleFavorite(String itemId) async {
+    emit(state.copyWith(togglingItemId: itemId, clearError: true));
 
-  Future<void> clearAll() async {
-    final result = await clearFavoritesUseCase();
-    result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.message)),
-      (_) => emit(state.copyWith(status: FavoritesStatus.empty, items: const [])),
+    final result = await toggleFavoriteUseCase(itemId: itemId);
+
+    await result.fold(
+      (failure) async {
+        emit(
+          state.copyWith(clearTogglingId: true, errorMessage: failure.message),
+        );
+      },
+      (isFav) async {
+        final updatedItems = isFav
+            ? state.items
+            : state.items.where((item) => item.id != itemId).toList();
+
+        emit(
+          state.copyWith(
+            items: updatedItems,
+            status: updatedItems.isEmpty
+                ? FavoritesStatus.empty
+                : FavoritesStatus.loaded,
+            clearTogglingId: true,
+            clearError: true,
+          ),
+        );
+      },
     );
   }
 }
