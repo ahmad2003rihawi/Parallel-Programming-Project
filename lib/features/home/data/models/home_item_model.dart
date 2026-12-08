@@ -11,11 +11,24 @@ class HomeItemModel extends HomeItemEntity {
   });
 
   factory HomeItemModel.fromJson(Map<String, dynamic> json) {
+    final typeLabel = json['type']?.toString();
+    final baseSubtitle =
+        (json['subtitle'] ?? json['description'] ?? json['city'] ?? '')
+            .toString();
+    final formattedSubtitle = typeLabel != null && typeLabel.isNotEmpty
+        ? '$typeLabel • $baseSubtitle'
+        : baseSubtitle;
+
     return HomeItemModel(
-      id: (json['id'] ?? json['seatId'] ?? json['flightId'] ?? '').toString(),
+      id:
+          (json['id'] ??
+                  json['seatId'] ??
+                  json['flightId'] ??
+                  json['hotelId'] ??
+                  '')
+              .toString(),
       title: (json['title'] ?? json['name'] ?? json['city'] ?? '').toString(),
-      subtitle: (json['subtitle'] ?? json['description'] ?? json['city'] ?? '')
-          .toString(),
+      subtitle: formattedSubtitle,
       imageUrl: (json['imageUrl'] ?? json['image'])?.toString(),
       price: _parseDouble(json['price'] ?? json['amount']),
       currency: json['currency']?.toString(),

@@ -18,6 +18,7 @@ class NetworkException implements Exception {
 }
 
 abstract class HomeRemoteDataSource {
+  Future<List<HomeItemModel>> getHomeFeed({String? city, String? type});
   Future<List<HomeItemModel>> searchTravelOptions({required String city});
 }
 
@@ -28,13 +29,19 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
   const HomeRemoteDataSourceImpl(this.dio);
 
   @override
-  Future<List<HomeItemModel>> searchTravelOptions({
-    required String city,
-  }) async {
+  Future<List<HomeItemModel>> getHomeFeed({String? city, String? type}) async {
     try {
+      final queryParams = <String, dynamic>{};
+      if (city != null && city.trim().isNotEmpty) {
+        queryParams['city'] = city.trim();
+      }
+      if (type != null && type.trim().isNotEmpty) {
+        queryParams['type'] = type.trim();
+      }
+
       final response = await dio.get(
-        'api/Bookings/search',
-        queryParameters: {'city': city},
+        'api/Home/feed',
+        queryParameters: queryParams.isEmpty ? null : queryParams,
       );
 
       final data = response.data;
@@ -68,6 +75,9 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       if (responseData is Map<String, dynamic> &&
           responseData['error'] != null) {
         message = responseData['error'].toString();
+      } else if (responseData is Map<String, dynamic> &&
+          responseData['message'] != null) {
+        message = responseData['message'].toString();
       } else if (e.message != null && e.message!.isNotEmpty) {
         message = e.message!;
       }
@@ -77,5 +87,10 @@ class HomeRemoteDataSourceImpl implements HomeRemoteDataSource {
       if (e is ServerException || e is NetworkException) rethrow;
       throw ServerException(message: 'خطأ غير متوقع أثناء معالجة البيانات: $e');
     }
+  }
+
+  @override
+  Future<List<HomeItemModel>> searchTravelOptions({required String city}) {
+    return getHomeFeed(city: city);
   }
 }

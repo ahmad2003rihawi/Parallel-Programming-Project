@@ -4,6 +4,7 @@ import '../entities/home_item_entity.dart';
 
 abstract class HomeRepository {
   Future<Either<Failure, List<HomeItemEntity>>> getHomeItems({
-    String city = 'Riyadh',
+    String? city,
+    String? type,
   });
 }

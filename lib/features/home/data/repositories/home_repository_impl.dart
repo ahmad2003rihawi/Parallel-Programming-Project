@@ -2,7 +2,7 @@ import 'package:booking_system_ui/core/errors/failure.dart';
 import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import '../../domain/entities/home_item_entity.dart';
-import '../../domain/repositories/home_repository_impl.dart';
+import '../../domain/repositories/home_repository.dart';
 import '../datasources/home_remote_datasource.dart';
 
 @LazySingleton(as: HomeRepository)
@@ -13,10 +13,11 @@ class HomeRepositoryImpl implements HomeRepository {
 
   @override
   Future<Either<Failure, List<HomeItemEntity>>> getHomeItems({
-    String city = 'Riyadh',
+    String? city,
+    String? type,
   }) async {
     try {
-      final items = await remoteDataSource.searchTravelOptions(city: city);
+      final items = await remoteDataSource.getHomeFeed(city: city, type: type);
       return Right(items);
     } on NetworkException catch (e) {
       return Left(NetworkFailure(message: e.message));

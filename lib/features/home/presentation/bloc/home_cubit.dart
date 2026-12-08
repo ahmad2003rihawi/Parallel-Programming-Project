@@ -9,13 +9,27 @@ class HomeCubit extends Cubit<HomeState> {
 
   HomeCubit(this.getHomeDataUseCase) : super(const HomeState());
 
-  Future<void> fetchHomeData({String? city, bool isRefresh = false}) async {
-    final targetCity = (city ?? state.currentCity).trim();
+  Future<void> fetchHomeData({
+    String? city,
+    bool clearCity = false,
+    String? type,
+    bool clearType = false,
+    bool isRefresh = false,
+  }) async {
+    final targetCity = clearCity
+        ? null
+        : (city?.trim().isEmpty == true
+              ? null
+              : (city?.trim() ?? state.selectedCity));
+    final targetType = clearType ? null : (type ?? state.selectedType);
 
     if (isRefresh) {
       emit(
         state.copyWith(
-          currentCity: targetCity,
+          selectedCity: targetCity,
+          clearCity: targetCity == null,
+          selectedType: targetType,
+          clearType: targetType == null,
           isRefreshing: true,
           errorMessage: null,
         ),
@@ -24,13 +38,16 @@ class HomeCubit extends Cubit<HomeState> {
       emit(
         state.copyWith(
           status: HomeStatus.loading,
-          currentCity: targetCity,
+          selectedCity: targetCity,
+          clearCity: targetCity == null,
+          selectedType: targetType,
+          clearType: targetType == null,
           errorMessage: null,
         ),
       );
     }
 
-    final result = await getHomeDataUseCase(city: targetCity);
+    final result = await getHomeDataUseCase(city: targetCity, type: targetType);
 
     result.fold(
       (failure) {
@@ -55,7 +72,15 @@ class HomeCubit extends Cubit<HomeState> {
     );
   }
 
+  Future<void> filterByType(String? type) async {
+    await fetchHomeData(type: type, clearType: type == null);
+  }
+
   Future<void> searchByCity(String city) async {
-    await fetchHomeData(city: city, isRefresh: false);
+    final trimmed = city.trim();
+    await fetchHomeData(
+      city: trimmed.isEmpty ? null : trimmed,
+      clearCity: trimmed.isEmpty,
+    );
   }
 }

@@ -18,8 +18,7 @@ import '../../features/home/data/datasources/home_remote_datasource.dart'
     as _i278;
 import '../../features/home/data/repositories/home_repository_impl.dart'
     as _i76;
-import '../../features/home/domain/repositories/home_repository_impl.dart'
-    as _i477;
+import '../../features/home/domain/repositories/home_repository.dart' as _i0;
 import '../../features/home/domain/usecases/get_home_data_usecase.dart'
     as _i1033;
 import '../../features/home/presentation/bloc/home_cubit.dart' as _i816;
@@ -72,7 +71,7 @@ _i174.GetIt init(
   gh.lazySingleton<_i246.BookingsRemoteDataSource>(
     () => _i246.BookingsRemoteDataSourceImpl(gh<_i361.Dio>()),
   );
-  gh.lazySingleton<_i477.HomeRepository>(
+  gh.lazySingleton<_i0.HomeRepository>(
     () => _i76.HomeRepositoryImpl(gh<_i278.HomeRemoteDataSource>()),
   );
   gh.lazySingleton<_i993.GetFavoritesUseCase>(
@@ -85,7 +84,7 @@ _i174.GetIt init(
     () => _i567.BookingsRepositoryImpl(gh<_i246.BookingsRemoteDataSource>()),
   );
   gh.lazySingleton<_i1033.GetHomeDataUseCase>(
-    () => _i1033.GetHomeDataUseCase(gh<_i477.HomeRepository>()),
+    () => _i1033.GetHomeDataUseCase(gh<_i0.HomeRepository>()),
   );
   gh.lazySingleton<_i735.CancelBookingUseCase>(
     () => _i735.CancelBookingUseCase(gh<_i1013.BookingsRepository>()),
