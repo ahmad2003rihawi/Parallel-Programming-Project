@@ -1,9 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:booking_system_ui/core/di/injection.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/styles/app_colors.dart';
 import '../../../../core/styles/app_text_styles.dart';
 import '../../domain/entities/booking_item_entity.dart';
 import '../bloc/bookings_cubit.dart';
@@ -49,20 +49,33 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: AppColors.primary,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
+        backgroundColor: theme.appBarTheme.backgroundColor,
         elevation: 0,
         centerTitle: true,
-        title: Text('حجوزاتي', style: AppTextStyles.font20BoldBlack),
+        title: Text(
+          'my_bookings'.tr(),
+          style: theme.appBarTheme.titleTextStyle ??
+              AppTextStyles.font20BoldBlack.copyWith(
+                color: colorScheme.onSurface,
+              ),
+        ),
       ),
       body: BlocConsumer<BookingsCubit, BookingsState>(
         listener: (context, state) {
           if (state.errorMessage != null) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          } else if (state.successMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.successMessage!)));
           }
         },
         builder: (context, state) {
@@ -77,15 +90,16 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
                 child: Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: AppColors.secondary,
+                    color: colorScheme.secondary,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: _buildSegmentButton(
-                          label: 'القادمة',
+                          label: 'upcoming'.tr(),
                           selected: _selectedTab == BookingTabFilter.upcoming,
+                          theme: theme,
                           onTap: () => setState(() {
                             _selectedTab = BookingTabFilter.upcoming;
                           }),
@@ -93,8 +107,9 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
                       ),
                       Expanded(
                         child: _buildSegmentButton(
-                          label: 'السابقة',
+                          label: 'past'.tr(),
                           selected: _selectedTab == BookingTabFilter.past,
+                          theme: theme,
                           onTap: () => setState(() {
                             _selectedTab = BookingTabFilter.past;
                           }),
@@ -111,9 +126,11 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
                     ? Center(
                         child: Text(
                           _selectedTab == BookingTabFilter.upcoming
-                              ? 'لا توجد حجوزات قادمة حالياً'
-                              : 'لا توجد حجوزات سابقة',
-                          style: AppTextStyles.font16RegularTextcolor,
+                              ? 'no_upcoming_bookings'.tr()
+                              : 'no_past_bookings'.tr(),
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colorScheme.onSurface.withValues(alpha: 0.75),
+                          ),
                         ),
                       )
                     : ListView.separated(
@@ -124,29 +141,25 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
                           final booking = visibleBookings[index];
                           final isCancelling =
                               state.cancellingBookingId == booking.id;
+                          final isDeleting =
+                              state.deletingBookingId == booking.id;
 
                           return BookingCard(
                             booking: booking,
-                            onCancel: isCancelling
+                            isDeleting: isDeleting,
+                            onCancel: isCancelling || isDeleting
                                 ? null
                                 : () async {
                                     await context
                                         .read<BookingsCubit>()
                                         .cancelBooking(booking.id);
-                                    if (!context.mounted) return;
-                                    final currentError = context
+                                  },
+                            onDelete: isDeleting || isCancelling
+                                ? null
+                                : () async {
+                                    await context
                                         .read<BookingsCubit>()
-                                        .state
-                                        .errorMessage;
-                                    if (currentError == null) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('تم إلغاء الحجز'),
-                                        ),
-                                      );
-                                    }
+                                        .deleteBooking(booking.id);
                                   },
                           );
                         },
@@ -162,21 +175,24 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
   Widget _buildSegmentButton({
     required String label,
     required bool selected,
+    required ThemeData theme,
     required VoidCallback onTap,
   }) {
+    final colorScheme = theme.colorScheme;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : Colors.transparent,
+          color: selected ? theme.scaffoldBackgroundColor : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
         ),
         alignment: Alignment.center,
         child: Text(
           label,
           style: AppTextStyles.font14Bold.copyWith(
-            color: selected ? AppColors.textColor : AppColors.thirdColor,
+            color: selected ? colorScheme.onSurface : colorScheme.primary,
           ),
         ),
       ),

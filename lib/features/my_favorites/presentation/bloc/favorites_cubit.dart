@@ -9,40 +9,41 @@ class FavoritesCubit extends Cubit<FavoritesState> {
   final GetFavoritesUseCase getFavoritesUseCase;
   final ToggleFavoriteUseCase toggleFavoriteUseCase;
 
-  FavoritesCubit(this.getFavoritesUseCase, this.toggleFavoriteUseCase)
-    : super(const FavoritesState());
+  FavoritesCubit({
+    required this.getFavoritesUseCase,
+    required this.toggleFavoriteUseCase,
+  }) : super(const FavoritesState());
 
   Future<void> loadFavorites({bool isRefresh = false}) async {
-    if (isRefresh) {
-      emit(state.copyWith(isRefreshing: true, clearError: true));
-    } else {
-      emit(state.copyWith(status: FavoritesStatus.loading, clearError: true));
-    }
+    emit(
+      state.copyWith(
+        status: isRefresh && state.items.isNotEmpty
+            ? FavoritesStatus.loaded
+            : FavoritesStatus.loading,
+        isRefreshing: isRefresh,
+        clearError: true,
+      ),
+    );
 
     final result = await getFavoritesUseCase();
-
     result.fold(
-      (failure) {
-        emit(
-          state.copyWith(
-            status: FavoritesStatus.error,
-            errorMessage: failure.message,
-            isRefreshing: false,
-          ),
-        );
-      },
-      (favorites) {
-        emit(
-          state.copyWith(
-            status: favorites.isEmpty
-                ? FavoritesStatus.empty
-                : FavoritesStatus.loaded,
-            items: favorites,
-            isRefreshing: false,
-            clearError: true,
-          ),
-        );
-      },
+      (failure) => emit(
+        state.copyWith(
+          status: FavoritesStatus.error,
+          errorMessage: failure.message,
+          isRefreshing: false,
+        ),
+      ),
+      (items) => emit(
+        state.copyWith(
+          status: items.isEmpty
+              ? FavoritesStatus.empty
+              : FavoritesStatus.loaded,
+          items: items,
+          isRefreshing: false,
+          clearError: true,
+        ),
+      ),
     );
   }
 
@@ -51,27 +52,17 @@ class FavoritesCubit extends Cubit<FavoritesState> {
 
     final result = await toggleFavoriteUseCase(itemId: itemId);
 
-    await result.fold(
-      (failure) async {
-        emit(
-          state.copyWith(clearTogglingId: true, errorMessage: failure.message),
-        );
-      },
-      (isFav) async {
-        final updatedItems = isFav
-            ? state.items
-            : state.items.where((item) => item.id != itemId).toList();
-
-        emit(
-          state.copyWith(
-            items: updatedItems,
-            status: updatedItems.isEmpty
-                ? FavoritesStatus.empty
-                : FavoritesStatus.loaded,
-            clearTogglingId: true,
-            clearError: true,
-          ),
-        );
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: FavoritesStatus.error,
+          errorMessage: failure.message,
+          clearTogglingId: true,
+        ),
+      ),
+      (_) async {
+        emit(state.copyWith(clearTogglingId: true));
+        await loadFavorites(isRefresh: true);
       },
     );
   }
