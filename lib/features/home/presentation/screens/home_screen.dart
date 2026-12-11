@@ -1,8 +1,8 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../../core/styles/app_colors.dart';
 import '../../../../core/styles/app_text_styles.dart';
 import '../bloc/home_cubit.dart';
 import '../bloc/home_state.dart';
@@ -33,6 +33,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return BlocConsumer<HomeCubit, HomeState>(
       listener: (context, state) {
         if (state.errorMessage != null && state.items.isNotEmpty) {
@@ -43,11 +46,18 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       builder: (context, state) {
         return Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
           appBar: AppBar(
-            backgroundColor: AppColors.primary,
+            backgroundColor: theme.appBarTheme.backgroundColor,
             elevation: 0,
             centerTitle: true,
-            title: Text('Home', style: AppTextStyles.font20BoldBlack),
+            title: Text(
+              'home'.tr(),
+              style: theme.appBarTheme.titleTextStyle ??
+                  AppTextStyles.font20BoldBlack.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
+            ),
           ),
           body: Column(
             children: [
@@ -55,20 +65,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: TextField(
                   controller: _cityController,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
                   decoration: InputDecoration(
-                    hintText: 'ابحث بالمدينة (اتركه فارغاً لعرض الكل)',
-                    border: const OutlineInputBorder(),
+                    hintText: 'search_by_city_hint'.tr(),
                     isDense: true,
                     suffixIcon: _cityController.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear),
+                            icon: Icon(
+                              Icons.clear,
+                              color: colorScheme.onSurface.withValues(alpha: 0.7),
+                            ),
                             onPressed: () {
                               _cityController.clear();
                               setState(() {});
                               context.read<HomeCubit>().searchByCity('');
                             },
                           )
-                        : const Icon(Icons.search),
+                        : Icon(
+                            Icons.search,
+                            color: colorScheme.onSurface.withValues(alpha: 0.7),
+                          ),
                   ),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (value) =>
@@ -83,20 +101,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Wrap(
                   spacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: const Text('الكل'),
+                    _buildFilterChip(
+                      context,
+                      label: 'all'.tr(),
                       selected: state.selectedType == null,
                       onSelected: (_) =>
                           context.read<HomeCubit>().filterByType(null),
                     ),
-                    ChoiceChip(
-                      label: const Text('طيران'),
+                    _buildFilterChip(
+                      context,
+                      label: 'flights'.tr(),
                       selected: state.selectedType == 'Flight',
                       onSelected: (_) =>
                           context.read<HomeCubit>().filterByType('Flight'),
                     ),
-                    ChoiceChip(
-                      label: const Text('فنادق'),
+                    _buildFilterChip(
+                      context,
+                      label: 'hotels'.tr(),
                       selected: state.selectedType == 'Hotel',
                       onSelected: (_) =>
                           context.read<HomeCubit>().filterByType('Hotel'),
@@ -104,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              Expanded(child: _buildBody(context, state)),
+              Expanded(child: _buildBody(context, state, theme)),
             ],
           ),
         );
@@ -112,7 +133,38 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildBody(BuildContext context, HomeState state) {
+  Widget _buildFilterChip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: selected ? colorScheme.onSecondary : colorScheme.onSurface,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+        ),
+      ),
+      selected: selected,
+      selectedColor: colorScheme.secondary,
+      backgroundColor: theme.cardColor,
+      side: BorderSide(color: theme.dividerColor),
+      onSelected: onSelected,
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    HomeState state,
+    ThemeData theme,
+  ) {
+    final colorScheme = theme.colorScheme;
+
     switch (state.status) {
       case HomeStatus.initial:
       case HomeStatus.loading:
@@ -126,13 +178,16 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  state.errorMessage ?? 'حدث خطأ أثناء تحميل البيانات',
+                  state.errorMessage ?? 'load_data_error'.tr(),
                   textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => context.read<HomeCubit>().fetchHomeData(),
-                  child: const Text('إعادة المحاولة'),
+                  child: Text('retry'.tr()),
                 ),
               ],
             ),
@@ -145,9 +200,16 @@ class _HomeScreenState extends State<HomeScreen> {
               context.read<HomeCubit>().fetchHomeData(isRefresh: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
-              SizedBox(height: 160),
-              Center(child: Text('لا توجد رحلات أو فنادق متاحة حالياً')),
+            children: [
+              const SizedBox(height: 160),
+              Center(
+                child: Text(
+                  'no_offers_available'.tr(),
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.75),
+                  ),
+                ),
+              ),
             ],
           ),
         );
@@ -161,11 +223,10 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             itemCount: state.items.length,
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, // عدد العناصر في السطر الواحد
-              crossAxisSpacing: 12, // المسافة الأفقية بين البطاقات
-              mainAxisSpacing: 12, // المسافة الرأسية بين الصفوف
-              mainAxisExtent:
-                  255, // ارتفاع ثابت مناسب لـ HomeOfferCard لتجنب overflow
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              mainAxisExtent: 255,
             ),
             itemBuilder: (context, index) {
               final item = state.items[index];
