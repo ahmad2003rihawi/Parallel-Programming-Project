@@ -5,6 +5,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/styles/app_text_styles.dart';
+import '../../../my_bookings/presentation/bloc/bookings_cubit.dart';
+import '../../../my_bookings/presentation/bloc/bookings_state.dart';
 import '../../../my_favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../my_favorites/presentation/bloc/favorites_state.dart';
 import '../bloc/home_cubit.dart';
@@ -22,11 +24,13 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _cityController = TextEditingController();
   late final FavoritesCubit _favoritesCubit;
+  late final BookingsCubit _bookingsCubit;
 
   @override
   void initState() {
     super.initState();
     _favoritesCubit = getIt<FavoritesCubit>()..loadFavorites();
+    _bookingsCubit = getIt<BookingsCubit>();
     context.read<HomeCubit>().fetchHomeData(clearCity: true, clearType: true);
   }
 
@@ -34,6 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _cityController.dispose();
     _favoritesCubit.close();
+    _bookingsCubit.close();
     super.dispose();
   }
 
@@ -42,106 +47,124 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return BlocProvider<FavoritesCubit>.value(
-      value: _favoritesCubit,
-      child: BlocConsumer<HomeCubit, HomeState>(
-        listener: (context, state) {
-          if (state.errorMessage != null && state.items.isNotEmpty) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<FavoritesCubit>.value(value: _favoritesCubit),
+        BlocProvider<BookingsCubit>.value(value: _bookingsCubit),
+      ],
+      child: BlocListener<BookingsCubit, BookingsState>(
+        listener: (context, bookingState) {
+          if (bookingState.errorMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(bookingState.errorMessage!)));
+          } else if (bookingState.successMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(content: Text(bookingState.successMessage!)),
+              );
           }
         },
-        builder: (context, state) {
-          return Scaffold(
-            backgroundColor: theme.scaffoldBackgroundColor,
-            appBar: AppBar(
-              backgroundColor: theme.appBarTheme.backgroundColor,
-              elevation: 0,
-              centerTitle: true,
-              title: Text(
-                'home'.tr(),
-                style: theme.appBarTheme.titleTextStyle ??
-                    AppTextStyles.font20BoldBlack.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
+        child: BlocConsumer<HomeCubit, HomeState>(
+          listener: (context, state) {
+            if (state.errorMessage != null && state.items.isNotEmpty) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+            }
+          },
+          builder: (context, state) {
+            return Scaffold(
+              backgroundColor: theme.scaffoldBackgroundColor,
+              appBar: AppBar(
+                backgroundColor: theme.appBarTheme.backgroundColor,
+                elevation: 0,
+                centerTitle: true,
+                title: Text(
+                  'home'.tr(),
+                  style: theme.appBarTheme.titleTextStyle ??
+                      AppTextStyles.font20BoldBlack.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                ),
               ),
-            ),
-            body: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: TextField(
-                    controller: _cityController,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'search_by_city_hint'.tr(),
-                      isDense: true,
-                      suffixIcon: _cityController.text.isNotEmpty
-                          ? IconButton(
-                              icon: Icon(
-                                Icons.clear,
+              body: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: TextField(
+                      controller: _cityController,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: 'search_by_city_hint'.tr(),
+                        isDense: true,
+                        suffixIcon: _cityController.text.isNotEmpty
+                            ? IconButton(
+                                icon: Icon(
+                                  Icons.clear,
+                                  color: colorScheme.onSurface.withValues(
+                                    alpha: 0.7,
+                                  ),
+                                ),
+                                onPressed: () {
+                                  _cityController.clear();
+                                  setState(() {});
+                                  context.read<HomeCubit>().searchByCity('');
+                                },
+                              )
+                            : Icon(
+                                Icons.search,
                                 color: colorScheme.onSurface.withValues(
                                   alpha: 0.7,
                                 ),
                               ),
-                              onPressed: () {
-                                _cityController.clear();
-                                setState(() {});
-                                context.read<HomeCubit>().searchByCity('');
-                              },
-                            )
-                          : Icon(
-                              Icons.search,
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.7,
-                              ),
-                            ),
+                      ),
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (value) =>
+                          context.read<HomeCubit>().searchByCity(value),
                     ),
-                    onChanged: (_) => setState(() {}),
-                    onSubmitted: (value) =>
-                        context.read<HomeCubit>().searchByCity(value),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 4,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        _buildFilterChip(
+                          context,
+                          label: 'all'.tr(),
+                          selected: state.selectedType == null,
+                          onSelected: (_) =>
+                              context.read<HomeCubit>().filterByType(null),
+                        ),
+                        _buildFilterChip(
+                          context,
+                          label: 'flights'.tr(),
+                          selected: state.selectedType == 'Flight',
+                          onSelected: (_) =>
+                              context.read<HomeCubit>().filterByType('Flight'),
+                        ),
+                        _buildFilterChip(
+                          context,
+                          label: 'hotels'.tr(),
+                          selected: state.selectedType == 'Hotel',
+                          onSelected: (_) =>
+                              context.read<HomeCubit>().filterByType('Hotel'),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
-                      _buildFilterChip(
-                        context,
-                        label: 'all'.tr(),
-                        selected: state.selectedType == null,
-                        onSelected: (_) =>
-                            context.read<HomeCubit>().filterByType(null),
-                      ),
-                      _buildFilterChip(
-                        context,
-                        label: 'flights'.tr(),
-                        selected: state.selectedType == 'Flight',
-                        onSelected: (_) =>
-                            context.read<HomeCubit>().filterByType('Flight'),
-                      ),
-                      _buildFilterChip(
-                        context,
-                        label: 'hotels'.tr(),
-                        selected: state.selectedType == 'Hotel',
-                        onSelected: (_) =>
-                            context.read<HomeCubit>().filterByType('Hotel'),
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(child: _buildBody(context, state, theme)),
-              ],
-            ),
-          );
-        },
+                  Expanded(child: _buildBody(context, state, theme)),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -255,7 +278,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     item: item,
                     isFavorite: isFav,
                     onTap: () {},
-                    onBookPressed: () {},
                     onFavoritePressed: () {
                       context.read<FavoritesCubit>().toggleFavorite(item.id);
                     },

@@ -69,9 +69,13 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
       body: BlocConsumer<BookingsCubit, BookingsState>(
         listener: (context, state) {
           if (state.errorMessage != null) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          } else if (state.successMessage != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(SnackBar(content: Text(state.successMessage!)));
           }
         },
         builder: (context, state) {
@@ -137,29 +141,25 @@ class _MyBookingsViewState extends State<_MyBookingsView> {
                           final booking = visibleBookings[index];
                           final isCancelling =
                               state.cancellingBookingId == booking.id;
+                          final isDeleting =
+                              state.deletingBookingId == booking.id;
 
                           return BookingCard(
                             booking: booking,
-                            onCancel: isCancelling
+                            isDeleting: isDeleting,
+                            onCancel: isCancelling || isDeleting
                                 ? null
                                 : () async {
                                     await context
                                         .read<BookingsCubit>()
                                         .cancelBooking(booking.id);
-                                    if (!context.mounted) return;
-                                    final currentError = context
+                                  },
+                            onDelete: isDeleting || isCancelling
+                                ? null
+                                : () async {
+                                    await context
                                         .read<BookingsCubit>()
-                                        .state
-                                        .errorMessage;
-                                    if (currentError == null) {
-                                      ScaffoldMessenger.of(
-                                        context,
-                                      ).showSnackBar(
-                                        SnackBar(
-                                          content: Text('booking_cancelled'.tr()),
-                                        ),
-                                      );
-                                    }
+                                        .deleteBooking(booking.id);
                                   },
                           );
                         },

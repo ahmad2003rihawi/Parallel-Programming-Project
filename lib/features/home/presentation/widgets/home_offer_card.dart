@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../my_bookings/presentation/bloc/bookings_cubit.dart';
+import '../../../my_bookings/presentation/bloc/bookings_state.dart';
 import '../../../my_favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../my_favorites/presentation/bloc/favorites_state.dart';
 import '../../domain/entities/home_item_entity.dart';
@@ -10,6 +12,7 @@ class HomeOfferCard extends StatelessWidget {
   final VoidCallback? onBookPressed;
   final VoidCallback? onFavoritePressed;
   final bool isFavorite;
+  final int userId;
 
   const HomeOfferCard({
     super.key,
@@ -18,6 +21,7 @@ class HomeOfferCard extends StatelessWidget {
     this.onBookPressed,
     this.onFavoritePressed,
     this.isFavorite = false,
+    this.userId = 1,
   });
 
   bool get _isFlight {
@@ -27,6 +31,12 @@ class HomeOfferCard extends StatelessWidget {
     return item.subtitle.contains('←');
   }
 
+  int? get _parsedTargetId {
+    final match = RegExp(r'\d+').firstMatch(item.id);
+    if (match == null) return null;
+    return int.tryParse(match.group(0)!);
+  }
+
   void _handleFavoriteTap(BuildContext context) {
     if (onFavoritePressed != null) {
       onFavoritePressed!();
@@ -34,6 +44,32 @@ class HomeOfferCard extends StatelessWidget {
     }
 
     context.read<FavoritesCubit>().toggleFavorite(item.id);
+  }
+
+  void _handleBookTap(BuildContext context) {
+    if (onBookPressed != null) {
+      onBookPressed!();
+      return;
+    }
+
+    final targetId = _parsedTargetId;
+    if (targetId == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('تعذر تحديد رقم المقعد أو الغرفة')),
+        );
+      return;
+    }
+
+    final isFlight = _isFlight;
+    context.read<BookingsCubit>().createBooking(
+          itemKey: item.id,
+          userId: userId,
+          type: isFlight ? 0 : 1,
+          flightSeatId: isFlight ? targetId : null,
+          roomId: isFlight ? null : targetId,
+        );
   }
 
   @override
@@ -63,7 +99,6 @@ class HomeOfferCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // الصف العلوي: شارة النوع + زر المفضلة
               Row(
                 children: [
                   Container(
@@ -133,8 +168,6 @@ class HomeOfferCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-
-              // العنوان والتفاصيل الفرعية
               Text(
                 item.title,
                 style: const TextStyle(
@@ -152,13 +185,10 @@ class HomeOfferCard extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: Divider(height: 1, thickness: 0.8),
               ),
-
-              // الصف السفلي: السعر + زر الحجز
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -189,37 +219,56 @@ class HomeOfferCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Flexible(
-                    child: Material(
-                      color: accentColor,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        onTap: onBookPressed,
-                        borderRadius: BorderRadius.circular(12),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.bookmark_add_outlined,
-                                size: 18,
-                                color: Colors.white,
+                    child: BlocBuilder<BookingsCubit, BookingsState>(
+                      builder: (context, bookingState) {
+                        final isBooking =
+                            bookingState.creatingItemId == item.id;
+
+                        return Material(
+                          color: accentColor,
+                          borderRadius: BorderRadius.circular(12),
+                          child: InkWell(
+                            onTap: isBooking
+                                ? null
+                                : () => _handleBookTap(context),
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
                               ),
-                              SizedBox(width: 6),
-                              Text(
-                                'احجز الآن',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isBooking)
+                                    const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  else
+                                    const Icon(
+                                      Icons.bookmark_add_outlined,
+                                      size: 18,
+                                      color: Colors.white,
+                                    ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isBooking ? 'جارٍ الحجز...' : 'احجز الآن',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ],
