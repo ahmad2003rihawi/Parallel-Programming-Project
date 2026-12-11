@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../my_favorites/presentation/bloc/favorites_cubit.dart';
+import '../../../my_favorites/presentation/bloc/favorites_state.dart';
 import '../../domain/entities/home_item_entity.dart';
 
 class HomeOfferCard extends StatelessWidget {
@@ -22,6 +25,15 @@ class HomeOfferCard extends StatelessWidget {
     if (idLower.startsWith('flight')) return true;
     if (idLower.startsWith('hotel')) return false;
     return item.subtitle.contains('←');
+  }
+
+  void _handleFavoriteTap(BuildContext context) {
+    if (onFavoritePressed != null) {
+      onFavoritePressed!();
+      return;
+    }
+
+    context.read<FavoritesCubit>().toggleFavorite(item.id);
   }
 
   @override
@@ -86,17 +98,38 @@ class HomeOfferCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  if (onFavoritePressed != null)
-                    IconButton(
-                      onPressed: onFavoritePressed,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        isFavorite
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: isFavorite ? Colors.redAccent : Colors.grey[700],
-                      ),
-                    ),
+                  BlocConsumer<FavoritesCubit, FavoritesState>(
+                    listener: (context, state) {
+                      if (state.status == FavoritesStatus.error &&
+                          state.errorMessage != null) {
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(content: Text(state.errorMessage!)),
+                          );
+                      }
+                    },
+                    builder: (context, state) {
+                      final activeFavorite = state.items.isNotEmpty
+                          ? state.items.any(
+                              (fav) => fav.id.toString() == item.id,
+                            )
+                          : isFavorite;
+
+                      return IconButton(
+                        onPressed: () => _handleFavoriteTap(context),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          activeFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          color: activeFavorite
+                              ? Colors.redAccent
+                              : Colors.grey[700],
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: 12),

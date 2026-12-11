@@ -80,6 +80,12 @@ _i174.GetIt init(
   gh.lazySingleton<_i26.ToggleFavoriteUseCase>(
     () => _i26.ToggleFavoriteUseCase(gh<_i912.FavoritesRepository>()),
   );
+  gh.factory<_i500.FavoritesCubit>(
+    () => _i500.FavoritesCubit(
+      getFavoritesUseCase: gh<_i993.GetFavoritesUseCase>(),
+      toggleFavoriteUseCase: gh<_i26.ToggleFavoriteUseCase>(),
+    ),
+  );
   gh.lazySingleton<_i1013.BookingsRepository>(
     () => _i567.BookingsRepositoryImpl(gh<_i246.BookingsRemoteDataSource>()),
   );
@@ -91,12 +97,6 @@ _i174.GetIt init(
   );
   gh.lazySingleton<_i10.GetBookingsUseCase>(
     () => _i10.GetBookingsUseCase(gh<_i1013.BookingsRepository>()),
-  );
-  gh.factory<_i500.FavoritesCubit>(
-    () => _i500.FavoritesCubit(
-      gh<_i993.GetFavoritesUseCase>(),
-      gh<_i26.ToggleFavoriteUseCase>(),
-    ),
   );
   gh.factory<_i816.HomeCubit>(
     () => _i816.HomeCubit(gh<_i1033.GetHomeDataUseCase>()),

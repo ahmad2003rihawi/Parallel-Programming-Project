@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/localization/language_switcher.dart';
 import '../../../../core/styles/theme_cubit.dart';
+import 'package:auto_route/auto_route.dart';
 
+@RoutePage()
 class MyAccountScreen extends StatelessWidget {
   const MyAccountScreen({super.key});
 

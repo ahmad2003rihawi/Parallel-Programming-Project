@@ -3,7 +3,10 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/di/injection.dart';
 import '../../../../core/styles/app_text_styles.dart';
+import '../../../my_favorites/presentation/bloc/favorites_cubit.dart';
+import '../../../my_favorites/presentation/bloc/favorites_state.dart';
 import '../bloc/home_cubit.dart';
 import '../bloc/home_state.dart';
 import '../widgets/home_offer_card.dart';
@@ -18,16 +21,19 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _cityController = TextEditingController();
+  late final FavoritesCubit _favoritesCubit;
 
   @override
   void initState() {
     super.initState();
+    _favoritesCubit = getIt<FavoritesCubit>()..loadFavorites();
     context.read<HomeCubit>().fetchHomeData(clearCity: true, clearType: true);
   }
 
   @override
   void dispose() {
     _cityController.dispose();
+    _favoritesCubit.close();
     super.dispose();
   }
 
@@ -36,100 +42,107 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return BlocConsumer<HomeCubit, HomeState>(
-      listener: (context, state) {
-        if (state.errorMessage != null && state.items.isNotEmpty) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
-        }
-      },
-      builder: (context, state) {
-        return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
-          appBar: AppBar(
-            backgroundColor: theme.appBarTheme.backgroundColor,
-            elevation: 0,
-            centerTitle: true,
-            title: Text(
-              'home'.tr(),
-              style: theme.appBarTheme.titleTextStyle ??
-                  AppTextStyles.font20BoldBlack.copyWith(
-                    color: colorScheme.onSurface,
-                  ),
+    return BlocProvider<FavoritesCubit>.value(
+      value: _favoritesCubit,
+      child: BlocConsumer<HomeCubit, HomeState>(
+        listener: (context, state) {
+          if (state.errorMessage != null && state.items.isNotEmpty) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.errorMessage!)));
+          }
+        },
+        builder: (context, state) {
+          return Scaffold(
+            backgroundColor: theme.scaffoldBackgroundColor,
+            appBar: AppBar(
+              backgroundColor: theme.appBarTheme.backgroundColor,
+              elevation: 0,
+              centerTitle: true,
+              title: Text(
+                'home'.tr(),
+                style: theme.appBarTheme.titleTextStyle ??
+                    AppTextStyles.font20BoldBlack.copyWith(
+                      color: colorScheme.onSurface,
+                    ),
+              ),
             ),
-          ),
-          body: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: TextField(
-                  controller: _cityController,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurface,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'search_by_city_hint'.tr(),
-                    isDense: true,
-                    suffixIcon: _cityController.text.isNotEmpty
-                        ? IconButton(
-                            icon: Icon(
-                              Icons.clear,
-                              color: colorScheme.onSurface.withValues(alpha: 0.7),
+            body: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  child: TextField(
+                    controller: _cityController,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurface,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'search_by_city_hint'.tr(),
+                      isDense: true,
+                      suffixIcon: _cityController.text.isNotEmpty
+                          ? IconButton(
+                              icon: Icon(
+                                Icons.clear,
+                                color: colorScheme.onSurface.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                              onPressed: () {
+                                _cityController.clear();
+                                setState(() {});
+                                context.read<HomeCubit>().searchByCity('');
+                              },
+                            )
+                          : Icon(
+                              Icons.search,
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.7,
+                              ),
                             ),
-                            onPressed: () {
-                              _cityController.clear();
-                              setState(() {});
-                              context.read<HomeCubit>().searchByCity('');
-                            },
-                          )
-                        : Icon(
-                            Icons.search,
-                            color: colorScheme.onSurface.withValues(alpha: 0.7),
-                          ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (value) =>
+                        context.read<HomeCubit>().searchByCity(value),
                   ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (value) =>
-                      context.read<HomeCubit>().searchByCity(value),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 4,
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 4,
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      _buildFilterChip(
+                        context,
+                        label: 'all'.tr(),
+                        selected: state.selectedType == null,
+                        onSelected: (_) =>
+                            context.read<HomeCubit>().filterByType(null),
+                      ),
+                      _buildFilterChip(
+                        context,
+                        label: 'flights'.tr(),
+                        selected: state.selectedType == 'Flight',
+                        onSelected: (_) =>
+                            context.read<HomeCubit>().filterByType('Flight'),
+                      ),
+                      _buildFilterChip(
+                        context,
+                        label: 'hotels'.tr(),
+                        selected: state.selectedType == 'Hotel',
+                        onSelected: (_) =>
+                            context.read<HomeCubit>().filterByType('Hotel'),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Wrap(
-                  spacing: 8,
-                  children: [
-                    _buildFilterChip(
-                      context,
-                      label: 'all'.tr(),
-                      selected: state.selectedType == null,
-                      onSelected: (_) =>
-                          context.read<HomeCubit>().filterByType(null),
-                    ),
-                    _buildFilterChip(
-                      context,
-                      label: 'flights'.tr(),
-                      selected: state.selectedType == 'Flight',
-                      onSelected: (_) =>
-                          context.read<HomeCubit>().filterByType('Flight'),
-                    ),
-                    _buildFilterChip(
-                      context,
-                      label: 'hotels'.tr(),
-                      selected: state.selectedType == 'Hotel',
-                      onSelected: (_) =>
-                          context.read<HomeCubit>().filterByType('Hotel'),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(child: _buildBody(context, state, theme)),
-            ],
-          ),
-        );
-      },
+                Expanded(child: _buildBody(context, state, theme)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -218,24 +231,36 @@ class _HomeScreenState extends State<HomeScreen> {
         return RefreshIndicator(
           onRefresh: () =>
               context.read<HomeCubit>().fetchHomeData(isRefresh: true),
-          child: GridView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-            itemCount: state.items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              mainAxisExtent: 255,
-            ),
-            itemBuilder: (context, index) {
-              final item = state.items[index];
+          child: BlocBuilder<FavoritesCubit, FavoritesState>(
+            builder: (context, favState) {
+              final favoriteIds = favState.items
+                  .map((fav) => fav.id.toString())
+                  .toSet();
 
-              return HomeOfferCard(
-                item: item,
-                onTap: () {},
-                onBookPressed: () {},
-                onFavoritePressed: () {},
+              return GridView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+                itemCount: state.items.length,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 255,
+                ),
+                itemBuilder: (context, index) {
+                  final item = state.items[index];
+                  final isFav = favoriteIds.contains(item.id);
+
+                  return HomeOfferCard(
+                    item: item,
+                    isFavorite: isFav,
+                    onTap: () {},
+                    onBookPressed: () {},
+                    onFavoritePressed: () {
+                      context.read<FavoritesCubit>().toggleFavorite(item.id);
+                    },
+                  );
+                },
               );
             },
           ),
