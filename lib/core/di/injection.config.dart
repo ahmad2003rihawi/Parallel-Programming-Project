@@ -13,7 +13,16 @@
 import 'package:dio/dio.dart' as _i361;
 import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
+import 'package:shared_preferences/shared_preferences.dart' as _i460;
 
+import '../../features/auth/data/datasources/auth_remote_datasource.dart'
+    as _i161;
+import '../../features/auth/data/repositories/auth_repository_impl.dart'
+    as _i153;
+import '../../features/auth/domain/repositories/auth_repository.dart' as _i787;
+import '../../features/auth/domain/usecases/login_usecase.dart' as _i188;
+import '../../features/auth/domain/usecases/register_usecase.dart' as _i941;
+import '../../features/auth/presentation/bloc/auth_cubit.dart' as _i52;
 import '../../features/home/data/datasources/home_remote_datasource.dart'
     as _i278;
 import '../../features/home/data/repositories/home_repository_impl.dart'
@@ -50,13 +59,17 @@ import '../routing/app_router.dart' as _i282;
 import 'network_module.dart' as _i568;
 
 // initializes the registration of main-scope dependencies inside of GetIt
-_i174.GetIt init(
+Future<_i174.GetIt> init(
   _i174.GetIt getIt, {
   String? environment,
   _i526.EnvironmentFilter? environmentFilter,
-}) {
+}) async {
   final gh = _i526.GetItHelper(getIt, environment, environmentFilter);
   final networkModule = _$NetworkModule();
+  await gh.factoryAsync<_i460.SharedPreferences>(
+    () => networkModule.prefs,
+    preResolve: true,
+  );
   gh.singleton<_i282.AppRouter>(() => _i282.AppRouter());
   gh.lazySingleton<_i361.Dio>(() => networkModule.dio);
   gh.lazySingleton<_i803.FavoritesRemoteDataSource>(
@@ -65,8 +78,17 @@ _i174.GetIt init(
   gh.lazySingleton<_i912.FavoritesRepository>(
     () => _i1071.FavoritesRepositoryImpl(gh<_i803.FavoritesRemoteDataSource>()),
   );
+  gh.lazySingleton<_i161.AuthRemoteDataSource>(
+    () => _i161.AuthRemoteDataSourceImpl(gh<_i361.Dio>()),
+  );
   gh.lazySingleton<_i278.HomeRemoteDataSource>(
     () => _i278.HomeRemoteDataSourceImpl(gh<_i361.Dio>()),
+  );
+  gh.lazySingleton<_i787.AuthRepository>(
+    () => _i153.AuthRepositoryImpl(
+      remoteDataSource: gh<_i161.AuthRemoteDataSource>(),
+      prefs: gh<_i460.SharedPreferences>(),
+    ),
   );
   gh.lazySingleton<_i246.BookingsRemoteDataSource>(
     () => _i246.BookingsRemoteDataSourceImpl(gh<_i361.Dio>()),
@@ -79,6 +101,12 @@ _i174.GetIt init(
   );
   gh.lazySingleton<_i26.ToggleFavoriteUseCase>(
     () => _i26.ToggleFavoriteUseCase(gh<_i912.FavoritesRepository>()),
+  );
+  gh.lazySingleton<_i188.LoginUseCase>(
+    () => _i188.LoginUseCase(gh<_i787.AuthRepository>()),
+  );
+  gh.lazySingleton<_i941.RegisterUseCase>(
+    () => _i941.RegisterUseCase(gh<_i787.AuthRepository>()),
   );
   gh.lazySingleton<_i1013.BookingsRepository>(
     () => _i567.BookingsRepositoryImpl(gh<_i246.BookingsRemoteDataSource>()),
@@ -100,6 +128,13 @@ _i174.GetIt init(
   );
   gh.factory<_i816.HomeCubit>(
     () => _i816.HomeCubit(gh<_i1033.GetHomeDataUseCase>()),
+  );
+  gh.factory<_i52.AuthCubit>(
+    () => _i52.AuthCubit(
+      loginUseCase: gh<_i188.LoginUseCase>(),
+      registerUseCase: gh<_i941.RegisterUseCase>(),
+      authRepository: gh<_i787.AuthRepository>(),
+    ),
   );
   gh.factory<_i657.BookingsCubit>(
     () => _i657.BookingsCubit(

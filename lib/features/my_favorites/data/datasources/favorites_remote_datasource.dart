@@ -19,7 +19,20 @@ class NetworkException implements Exception {
 
 abstract class FavoritesRemoteDataSource {
   Future<List<FavoriteItemModel>> getFavorites();
-  Future<bool> toggleFavorite({required String itemId});
+
+  Future<FavoriteItemModel> addFavorite({
+    required int userId,
+    required int type,
+    required int itemId,
+  });
+
+  Future<void> removeFavorite({required int itemId, int? userId, int? type});
+
+  Future<bool> toggleFavorite({
+    required String itemId,
+    int userId = 1,
+    int type = 0,
+  });
 }
 
 @LazySingleton(as: FavoritesRemoteDataSource)
@@ -31,7 +44,7 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
   @override
   Future<List<FavoriteItemModel>> getFavorites() async {
     try {
-      final response = await dio.get('api/Favorites');
+      final response = await dio.get('api/favorites');
 
       final data = response.data;
       final List<dynamic> rawList;
@@ -58,24 +71,85 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
   }
 
   @override
-  Future<bool> toggleFavorite({required String itemId}) async {
+  Future<FavoriteItemModel> addFavorite({
+    required int userId,
+    required int type,
+    required int itemId,
+  }) async {
     try {
-      final response = await dio.post('api/Favorites/$itemId/toggle');
-      final data = response.data;
+      final response = await dio.post(
+        'api/favorites',
+        data: {'userId': userId, 'type': type, 'itemId': itemId},
+      );
 
-      if (data is bool) {
-        return data;
-      }
+      final data = response.data;
       if (data is Map<String, dynamic>) {
-        final value = data['isFavorite'] ?? data['isFav'] ?? data['data'];
-        if (value is bool) return value;
+        final itemMap = data['data'] is Map<String, dynamic>
+            ? data['data'] as Map<String, dynamic>
+            : data['item'] is Map<String, dynamic>
+            ? data['item'] as Map<String, dynamic>
+            : data;
+        return FavoriteItemModel.fromJson(itemMap);
       }
-      return true;
+
+      throw const ServerException(
+        message: 'استجابة غير متوقعة من الخادم عند الإضافة للمفضلة',
+      );
     } on DioException catch (e) {
       throw _mapDioException(e);
     } catch (e) {
       if (e is ServerException || e is NetworkException) rethrow;
-      throw ServerException(message: 'خطأ غير متوقع أثناء تحديث المفضلة: $e');
+      throw ServerException(
+        message: 'خطأ غير متوقع أثناء إضافة العنصر إلى المفضلة: $e',
+      );
+    }
+  }
+
+  @override
+  Future<void> removeFavorite({
+    required int itemId,
+    int? userId,
+    int? type,
+  }) async {
+    try {
+      final queryParams = <String, dynamic>{};
+      if (userId != null) queryParams['userId'] = userId;
+      if (type != null) queryParams['type'] = type;
+
+      await dio.delete(
+        'api/favorites/$itemId',
+        queryParameters: queryParams.isEmpty ? null : queryParams,
+      );
+    } on DioException catch (e) {
+      throw _mapDioException(e);
+    } catch (e) {
+      if (e is ServerException || e is NetworkException) rethrow;
+      throw ServerException(
+        message: 'خطأ غير متوقع أثناء حذف العنصر من المفضلة: $e',
+      );
+    }
+  }
+
+  @override
+  Future<bool> toggleFavorite({
+    required String itemId,
+    int userId = 1,
+    int type = 0,
+  }) async {
+    final parsedId = int.tryParse(itemId);
+    if (parsedId == null) {
+      throw const ServerException(message: 'معرّف العنصر غير صالح');
+    }
+
+    try {
+      await addFavorite(userId: userId, type: type, itemId: parsedId);
+      return true;
+    } on ServerException catch (e) {
+      if (e.statusCode == 409) {
+        await removeFavorite(itemId: parsedId, userId: userId, type: type);
+        return false;
+      }
+      rethrow;
     }
   }
 

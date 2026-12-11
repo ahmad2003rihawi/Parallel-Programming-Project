@@ -1,3 +1,4 @@
+import 'package:booking_system_ui/features/auth/presentation/bloc/auth_cubit.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,6 +39,7 @@ class MyApp extends StatelessWidget {
 
     return MultiBlocProvider(
       providers: [
+        BlocProvider<AuthCubit>(create: (_) => getIt<AuthCubit>()),
         BlocProvider<HomeCubit>(create: (_) => getIt<HomeCubit>()),
         BlocProvider<BookingsCubit>(create: (_) => getIt<BookingsCubit>()),
         BlocProvider<FavoritesCubit>(create: (_) => getIt<FavoritesCubit>()),

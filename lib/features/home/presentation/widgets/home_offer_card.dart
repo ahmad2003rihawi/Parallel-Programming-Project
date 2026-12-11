@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../domain/entities/home_item_entity.dart';
 
 class HomeOfferCard extends StatelessWidget {
