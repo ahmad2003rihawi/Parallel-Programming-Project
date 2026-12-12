@@ -19,16 +19,6 @@ class NetworkException implements Exception {
 
 abstract class BookingsRemoteDataSource {
   Future<List<BookingItemModel>> getBookings({String? status});
-
-  Future<void> createBooking({
-    required int userId,
-    required int type,
-    int? flightSeatId,
-    int? roomId,
-  });
-
-  Future<void> deleteBooking({required String bookingId});
-
   Future<void> cancelBooking({required String bookingId});
 }
 
@@ -69,42 +59,6 @@ class BookingsRemoteDataSourceImpl implements BookingsRemoteDataSource {
     } catch (e) {
       if (e is ServerException || e is NetworkException) rethrow;
       throw ServerException(message: 'خطأ غير متوقع أثناء جلب الحجوزات: $e');
-    }
-  }
-
-  @override
-  Future<void> createBooking({
-    required int userId,
-    required int type,
-    int? flightSeatId,
-    int? roomId,
-  }) async {
-    try {
-      final payload = <String, dynamic>{
-        'userId': userId,
-        'type': type,
-        'flightSeatId': type == 0 ? flightSeatId : null,
-        'roomId': type == 1 ? roomId : null,
-      };
-
-      await dio.post('api/bookings', data: payload);
-    } on DioException catch (e) {
-      throw _mapDioException(e);
-    } catch (e) {
-      if (e is ServerException || e is NetworkException) rethrow;
-      throw ServerException(message: 'خطأ غير متوقع أثناء إنشاء الحجز: $e');
-    }
-  }
-
-  @override
-  Future<void> deleteBooking({required String bookingId}) async {
-    try {
-      await dio.delete('api/bookings/$bookingId');
-    } on DioException catch (e) {
-      throw _mapDioException(e);
-    } catch (e) {
-      if (e is ServerException || e is NetworkException) rethrow;
-      throw ServerException(message: 'خطأ غير متوقع أثناء حذف الحجز: $e');
     }
   }
 

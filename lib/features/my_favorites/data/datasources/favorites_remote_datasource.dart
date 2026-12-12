@@ -26,15 +26,7 @@ abstract class FavoritesRemoteDataSource {
     required int itemId,
   });
 
-<<<<<<< HEAD
   Future<void> removeFavorite({required int itemId, int? userId, int? type});
-=======
-  Future<void> removeFavorite({
-    required int itemId,
-    int? userId,
-    int? type,
-  });
->>>>>>> origin/YJ
 
   Future<bool> toggleFavorite({
     required String itemId,
@@ -66,7 +58,7 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
         rawList = const [];
       }
 
-     return rawList
+      return rawList
           .whereType<Map<String, dynamic>>()
           .map<FavoriteItemModel>(FavoriteItemModel.fromJson)
           .toList();
@@ -87,15 +79,7 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
     try {
       final response = await dio.post(
         'api/favorites',
-<<<<<<< HEAD
         data: {'userId': userId, 'type': type, 'itemId': itemId},
-=======
-        data: {
-          'userId': userId,
-          'type': type,
-          'itemId': itemId,
-        },
->>>>>>> origin/YJ
       );
 
       final data = response.data;
@@ -103,13 +87,8 @@ class FavoritesRemoteDataSourceImpl implements FavoritesRemoteDataSource {
         final itemMap = data['data'] is Map<String, dynamic>
             ? data['data'] as Map<String, dynamic>
             : data['item'] is Map<String, dynamic>
-<<<<<<< HEAD
             ? data['item'] as Map<String, dynamic>
             : data;
-=======
-                ? data['item'] as Map<String, dynamic>
-                : data;
->>>>>>> origin/YJ
         return FavoriteItemModel.fromJson(itemMap);
       }
 

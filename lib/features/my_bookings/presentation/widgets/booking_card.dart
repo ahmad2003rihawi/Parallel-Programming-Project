@@ -7,16 +7,8 @@ import '../../domain/entities/booking_item_entity.dart';
 class BookingCard extends StatelessWidget {
   final BookingItemEntity booking;
   final VoidCallback? onCancel;
-  final VoidCallback? onDelete;
-  final bool isDeleting;
 
-  const BookingCard({
-    super.key,
-    required this.booking,
-    this.onCancel,
-    this.onDelete,
-    this.isDeleting = false,
-  });
+  const BookingCard({super.key, required this.booking, this.onCancel});
 
   (String, Color) get _statusBadge {
     switch (booking.status.toLowerCase()) {
@@ -119,43 +111,19 @@ class BookingCard extends StatelessWidget {
                 ),
             ],
           ),
-          if ((_isUpcoming && onCancel != null) || onDelete != null) ...[
+          if (_isUpcoming && onCancel != null) ...[
             const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                if (_isUpcoming && onCancel != null)
-                  TextButton(
-                    onPressed: onCancel,
-                    child: Text(
-                      'إلغاء الحجز',
-                      style: AppTextStyles.font12Bold.copyWith(
-                        color: AppColors.secondary,
-                      ),
-                    ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: onCancel,
+                child: Text(
+                  'إلغاء الحجز',
+                  style: AppTextStyles.font12Bold.copyWith(
+                    color: AppColors.red,
                   ),
-                if (onDelete != null)
-                  TextButton.icon(
-                    onPressed: isDeleting ? null : onDelete,
-                    icon: isDeleting
-                        ? const SizedBox(
-                            width: 14,
-                            height: 14,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: AppColors.red,
-                          ),
-                    label: Text(
-                      'حذف',
-                      style: AppTextStyles.font12Bold.copyWith(
-                        color: AppColors.red,
-                      ),
-                    ),
-                  ),
-              ],
+                ),
+              ),
             ),
           ],
         ],

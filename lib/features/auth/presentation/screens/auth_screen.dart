@@ -1,5 +1,4 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -90,7 +89,6 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-<<<<<<< HEAD
     return BlocConsumer<AuthCubit, AuthState>(
       listener: (context, state) {
         if (state.status == AuthStatus.error && state.errorMessage != null) {
@@ -143,62 +141,6 @@ class _AuthScreenState extends State<AuthScreen> {
                           color: AppColors.thirdColor,
                         ),
                       ),
-=======
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final isDark = theme.brightness == Brightness.dark;
-
-    final fieldFillColor = isDark
-        ? (theme.inputDecorationTheme.fillColor ?? theme.cardColor)
-        : AppColors.white;
-    final fieldLabelColor = isDark ? colorScheme.primary : AppColors.primary;
-    final fieldHintColor = isDark
-        ? colorScheme.onSurface.withValues(alpha: 0.65)
-        : AppColors.primary;
-    final fieldBorderColor = isDark ? theme.dividerColor : AppColors.primary;
-
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 32.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CustomFloatingNavBar(
-              currentIndex: _selectedTab,
-              onTap: (index) => setState(() => _selectedTab = index),
-              horizontalMargin: 0,
-              height: 55,
-              borderRadius: 15,
-              backgroundColor: colorScheme.secondary,
-              borderColor: colorScheme.onSurface.withValues(alpha: 0.16),
-              glowColor: AppColors.white,
-              glowWidth: MediaQuery.sizeOf(context).width * 0.4,
-              glowPosition: NavGlowPosition.bottom,
-              glowStyle: NavGlowStyle.glow,
-              items: [
-                FloatingNavItem(
-                  child: Text(
-                    'sign_in'.tr(),
-                    style: AppTextStyles.font14Regular.copyWith(
-                      color: _selectedTab == 0
-                          ? AppColors.white
-                          : colorScheme.primary,
-                      fontWeight:
-                          _selectedTab == 0 ? FontWeight.bold : FontWeight.normal,
-                    ),
-                  ),
-                ),
-                FloatingNavItem(
-                  child: Text(
-                    'sign_up'.tr(),
-                    style: AppTextStyles.font14Regular.copyWith(
-                      color: _selectedTab == 1
-                          ? AppColors.white
-                          : colorScheme.primary,
-                      fontWeight:
-                          _selectedTab == 1 ? FontWeight.bold : FontWeight.normal,
->>>>>>> origin/YJ
                     ),
                   ],
                 ),
@@ -326,135 +268,9 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
               ],
             ),
-<<<<<<< HEAD
           ),
         );
       },
-=======
-            const SizedBox(height: 10),
-            if (_selectedTab == 0) ...[
-              BoxWidget(
-                borderColor: theme.dividerColor,
-                borderWidth: 0.7,
-                color: theme.cardColor,
-                verticalPadding: 12.0,
-                horizontalPadding: 16.0,
-                child: Column(
-                  children: [
-                    BookingTextField.outlined(
-                      controller: _emailPhoneSigninController,
-                      labelText: 'email_or_phone'.tr(),
-                      hintText: 'enter_email_or_phone'.tr(),
-                      hintColor: fieldHintColor,
-                      labelColor: fieldLabelColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                    const SizedBox(height: 15),
-                    BookingTextField.outlined(
-                      controller: _passwordSigninController,
-                      labelText: 'password'.tr(),
-                      hintText: 'enter_password'.tr(),
-                      isPassword: true,
-                      hintColor: fieldHintColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      labelColor: fieldLabelColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                  ],
-                ),
-              ),
-            ] else ...[
-              BoxWidget(
-                borderColor: theme.dividerColor,
-                borderWidth: 0.7,
-                color: theme.cardColor,
-                verticalPadding: 12.0,
-                horizontalPadding: 16.0,
-                child: Column(
-                  children: [
-                    BookingTextField.outlined(
-                      controller: _fNameSignupController,
-                      labelText: 'first_name'.tr(),
-                      hintText: 'enter_first_name'.tr(),
-                      hintColor: fieldHintColor,
-                      labelColor: fieldLabelColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                    const SizedBox(height: 15),
-                    BookingTextField.outlined(
-                      controller: _lNameSignupController,
-                      labelText: 'last_name'.tr(),
-                      hintText: 'enter_last_name'.tr(),
-                      hintColor: fieldHintColor,
-                      labelColor: fieldLabelColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                    const SizedBox(height: 15),
-                    BookingTextField.outlined(
-                      controller: _emailSignupController,
-                      labelText: 'email_or_phone'.tr(),
-                      hintText: 'enter_email_or_phone'.tr(),
-                      hintColor: fieldHintColor,
-                      labelColor: fieldLabelColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                    const SizedBox(height: 15),
-                    BookingTextField.outlined(
-                      controller: _passwordSignupController,
-                      labelText: 'password'.tr(),
-                      hintText: 'enter_password'.tr(),
-                      isPassword: true,
-                      hintColor: fieldHintColor,
-                      borderColor: fieldBorderColor,
-                      fillColor: fieldFillColor,
-                      labelColor: fieldLabelColor,
-                      focusedBorderColor: colorScheme.secondary,
-                      borderWidth: 1.5,
-                      borderRadius: 12,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            AppTextButton(
-              buttonText: _selectedTab == 0 ? 'sign_in'.tr() : 'sign_up'.tr(),
-              backgroundColor: colorScheme.secondary,
-              borderRadius: 15,
-              buttonHeight: 50,
-              textStyle: AppTextStyles.font14MediumWhite.copyWith(
-                color: colorScheme.primary,
-              ),
-              buttonWidth: double.infinity,
-              onPressed: () {
-                context.router.replaceAll([
-                  MainShellRoute(children: [const HomeRoute()]),
-                ]);
-              },
-            ),
-          ],
-        ),
-      ),
->>>>>>> origin/YJ
     );
   }
 }

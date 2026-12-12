@@ -39,10 +39,6 @@ import '../../features/my_bookings/domain/repositories/bookings_repository.dart'
     as _i1013;
 import '../../features/my_bookings/domain/usecases/cancel_booking_usecase.dart'
     as _i735;
-import '../../features/my_bookings/domain/usecases/create_booking_usecase.dart'
-    as _i839;
-import '../../features/my_bookings/domain/usecases/delete_booking_usecase.dart'
-    as _i154;
 import '../../features/my_bookings/domain/usecases/get_bookings_usecase.dart'
     as _i10;
 import '../../features/my_bookings/presentation/bloc/bookings_cubit.dart'
@@ -76,6 +72,9 @@ Future<_i174.GetIt> init(
   );
   gh.singleton<_i282.AppRouter>(() => _i282.AppRouter());
   gh.lazySingleton<_i361.Dio>(() => networkModule.dio);
+  gh.lazySingleton<_i803.FavoritesRemoteDataSource>(
+    () => _i803.FavoritesRemoteDataSourceImpl(gh<_i361.Dio>()),
+  );
   gh.lazySingleton<_i912.FavoritesRepository>(
     () => _i1071.FavoritesRepositoryImpl(gh<_i803.FavoritesRemoteDataSource>()),
   );
@@ -103,12 +102,6 @@ Future<_i174.GetIt> init(
   gh.lazySingleton<_i26.ToggleFavoriteUseCase>(
     () => _i26.ToggleFavoriteUseCase(gh<_i912.FavoritesRepository>()),
   );
-  gh.factory<_i500.FavoritesCubit>(
-    () => _i500.FavoritesCubit(
-      getFavoritesUseCase: gh<_i993.GetFavoritesUseCase>(),
-      toggleFavoriteUseCase: gh<_i26.ToggleFavoriteUseCase>(),
-    ),
-  );
   gh.lazySingleton<_i188.LoginUseCase>(
     () => _i188.LoginUseCase(gh<_i787.AuthRepository>()),
   );
@@ -124,14 +117,14 @@ Future<_i174.GetIt> init(
   gh.lazySingleton<_i735.CancelBookingUseCase>(
     () => _i735.CancelBookingUseCase(gh<_i1013.BookingsRepository>()),
   );
-  gh.lazySingleton<_i839.CreateBookingUseCase>(
-    () => _i839.CreateBookingUseCase(gh<_i1013.BookingsRepository>()),
-  );
-  gh.lazySingleton<_i154.DeleteBookingUseCase>(
-    () => _i154.DeleteBookingUseCase(gh<_i1013.BookingsRepository>()),
-  );
   gh.lazySingleton<_i10.GetBookingsUseCase>(
     () => _i10.GetBookingsUseCase(gh<_i1013.BookingsRepository>()),
+  );
+  gh.factory<_i500.FavoritesCubit>(
+    () => _i500.FavoritesCubit(
+      gh<_i993.GetFavoritesUseCase>(),
+      gh<_i26.ToggleFavoriteUseCase>(),
+    ),
   );
   gh.factory<_i816.HomeCubit>(
     () => _i816.HomeCubit(gh<_i1033.GetHomeDataUseCase>()),
@@ -147,8 +140,6 @@ Future<_i174.GetIt> init(
     () => _i657.BookingsCubit(
       gh<_i10.GetBookingsUseCase>(),
       gh<_i735.CancelBookingUseCase>(),
-      gh<_i839.CreateBookingUseCase>(),
-      gh<_i154.DeleteBookingUseCase>(),
     ),
   );
   return getIt;

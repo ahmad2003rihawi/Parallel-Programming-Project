@@ -1,6 +1,5 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:booking_system_ui/core/di/injection.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -43,9 +42,6 @@ class _MyFavoritesViewState extends State<_MyFavoritesView> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
     return BlocConsumer<FavoritesCubit, FavoritesState>(
       listener: (context, state) {
         if (state.errorMessage != null) {
@@ -56,59 +52,39 @@ class _MyFavoritesViewState extends State<_MyFavoritesView> {
       },
       builder: (context, state) {
         return Scaffold(
-          backgroundColor: theme.scaffoldBackgroundColor,
+          backgroundColor: AppColors.primary,
           appBar: AppBar(
-            backgroundColor: theme.appBarTheme.backgroundColor,
+            backgroundColor: AppColors.primary,
             elevation: 0,
             centerTitle: true,
-            title: Text(
-              'favorites'.tr(),
-              style: theme.appBarTheme.titleTextStyle ??
-                  AppTextStyles.font20BoldBlack.copyWith(
-                    color: colorScheme.onSurface,
-                  ),
-            ),
+            title: Text('المفضلة', style: AppTextStyles.font20BoldBlack),
             actions: [
               if (state.items.isNotEmpty)
                 IconButton(
-                  tooltip: 'clear_all'.tr(),
+                  tooltip: 'مسح الكل',
                   onPressed: state.togglingItemId != null
                       ? null
                       : () => _clearAll(context, state),
-                  icon: Icon(
+                  icon: const Icon(
                     Icons.delete_outline,
-                    color: theme.appBarTheme.iconTheme?.color ??
-                        colorScheme.onSurface,
+                    color: AppColors.textColor,
                   ),
                 ),
             ],
           ),
-          body: _buildBody(context, state, theme),
+          body: _buildBody(context, state),
         );
       },
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    FavoritesState state,
-    ThemeData theme,
-  ) {
-    final colorScheme = theme.colorScheme;
-
+  Widget _buildBody(BuildContext context, FavoritesState state) {
     switch (state.status) {
       case FavoritesStatus.initial:
       case FavoritesStatus.loading:
         return const Center(child: CircularProgressIndicator());
       case FavoritesStatus.error:
-        return Center(
-          child: Text(
-            state.errorMessage ?? 'error_occurred'.tr(),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurface,
-            ),
-          ),
-        );
+        return Center(child: Text(state.errorMessage ?? 'حدث خطأ'));
       case FavoritesStatus.empty:
         return Center(
           child: Padding(
@@ -117,37 +93,34 @@ class _MyFavoritesViewState extends State<_MyFavoritesView> {
               verticalPadding: 28,
               horizontalPadding: 20,
               borderRadius: 20,
-              color: theme.cardColor,
+              color: AppColors.white,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.favorite_border,
                     size: 48,
-                    color: colorScheme.primary,
+                    color: AppColors.thirdColor,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'no_favorites'.tr(),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onSurface,
-                    ),
+                    'لا توجد عناصر في المفضلة',
+                    style: AppTextStyles.font18Bold,
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'favorites_empty_subtitle'.tr(),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    'احفظ الخيارات التي تعجبك للوصول إليها بسرعة لاحقاً.',
+                    style: AppTextStyles.font14Regular.copyWith(
+                      color: AppColors.grey,
                     ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 18),
                   AppTextButton(
-                    buttonText: 'explore_offers'.tr(),
-                    backgroundColor: colorScheme.secondary,
+                    buttonText: 'استكشاف العروض',
+                    backgroundColor: AppColors.secondary,
                     textStyle: AppTextStyles.font14MediumWhite.copyWith(
-                      color: colorScheme.onSecondary,
+                      color: AppColors.thirdColor,
                     ),
                     borderRadius: 14,
                     buttonHeight: 46,
